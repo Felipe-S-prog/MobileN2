@@ -1,24 +1,47 @@
+import 'package:dev_venture/offline/services/connectivity_watcher.dart';
+import 'package:dev_venture/offline/services/retry_queue.dart';
+import 'package:dev_venture/offline/storage/local_queue_storage.dart';
 import 'package:dev_venture/theme/dark_theme.dart';
 import 'package:dev_venture/theme/light_theme.dart';
 import 'package:dev_venture/screens/theme_demo.dart';
 import 'package:flutter/material.dart';
 
-void main() {
+late RetryQueue retryQueue;
+late ConnectivityWatcher connectivityWatcher;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inicializa storage e fila de retry
+  final storage = LocalQueueStorage();
+  await storage.init();
+
+  retryQueue = RetryQueue(storage);
+
+  connectivityWatcher = ConnectivityWatcher(
+    retryQueue: retryQueue,
+    sender: (record) async {
+      // Aqui será integrado com Firebase depois
+      debugPrint('Enviando registro: ${record.type} - ${record.id}');
+    },
+  );
+
+  connectivityWatcher.start();
+
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'DevVenture',
       theme: AppLightTheme.theme,
       darkTheme: AppDarkTheme.theme,
       themeMode: ThemeMode.system,
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const MyHomePage(title: 'DevVenture'),
     );
   }
 }
@@ -52,16 +75,16 @@ class _MyHomePageState extends State<MyHomePage> {
             tooltip: 'Open theme demo',
             icon: const Icon(Icons.palette),
             onPressed: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const ThemeDemoPage()));
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ThemeDemoPage()),
+              );
             },
           ),
         ],
       ),
       body: Center(
         child: Column(
-          mainAxisAlignment: .center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text('You have pushed the button this many times:'),
             Text(
